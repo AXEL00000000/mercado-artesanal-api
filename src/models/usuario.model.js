@@ -41,4 +41,59 @@ const buscarPorId = async (id) => {
   return usuario;
 };
 
-module.exports = { crear, buscarPorEmail, buscarPorId };
+// Rol vigente en la base; el del token puede estar desactualizado
+const buscarRol = async (id) => {
+  const { rows } = await query("SELECT rol, activo FROM usuario WHERE id = $1", [id]);
+  return rows[0] || null;
+};
+
+const CAMPOS_ADMIN = `u.id, u.nombre, u.email, u.rol, u.created_at,
+  EXISTS (SELECT 1 FROM productor pr WHERE pr.usuario_id = u.id) AS tiene_taller`;
+
+// Usuarios por rol y por texto en nombre o correo
+const listarParaAdmin = async ({ rol, q }) => {
+  const { rows } = await query(
+    `SELECT ${CAMPOS_ADMIN}
+       FROM usuario u
+      WHERE ($1::text IS NULL OR u.rol = $1)
+        AND ($2::text IS NULL OR u.nombre ILIKE $2 OR u.email ILIKE $2)
+      ORDER BY u.nombre, u.id`,
+    [rol || null, q ? `%${q}%` : null]
+  );
+  return rows;
+};
+
+const buscarParaAdmin = async (id) => {
+  const { rows } = await query(`SELECT ${CAMPOS_ADMIN} FROM usuario u WHERE u.id = $1`, [id]);
+  return rows[0] || null;
+};
+
+// No asigna 'evaluador' si el usuario tiene taller; en ese caso devuelve null
+const cambiarRol = async (id, rol) => {
+  const { rows } = await query(
+    `UPDATE usuario u SET rol = $2
+      WHERE u.id = $1
+        AND ($2 <> 'evaluador' OR NOT EXISTS (SELECT 1 FROM productor pr WHERE pr.usuario_id = u.id))
+     RETURNING ${CAMPOS_ADMIN}`,
+    [id, rol]
+  );
+  return rows[0] || null;
+};
+
+const actualizarPerfil = async (id, cambios) => {
+  const columnas = ["nombre", "telefono"].filter((c) => cambios[c] !== undefined);
+  const sets = columnas.map((c, i) => `${c} = $${i + 2}`);
+  await query(`UPDATE usuario SET ${sets.join(", ")} WHERE id = $1`, [id, ...columnas.map((c) => cambios[c])]);
+};
+
+// Solo para verificar la contraseña actual
+const buscarHash = async (id) => {
+  const { rows } = await query("SELECT password_hash FROM usuario WHERE id = $1", [id]);
+  return rows[0] ? rows[0].password_hash : null;
+};
+
+const cambiarPassword = (id, passwordHash) =>
+  query("UPDATE usuario SET password_hash = $2 WHERE id = $1", [id, passwordHash]);
+
+module.exports = {
+  crear, buscarPorEmail, buscarPorId, buscarRol, actualizarPerfil, buscarHash, cambiarPassword, listarParaAdmin, buscarParaAdmin, cambiarRol };

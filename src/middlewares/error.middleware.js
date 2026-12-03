@@ -3,7 +3,7 @@
 
 const HttpError = require("../utils/HttpError");
 
-// Errores de PostgreSQL que vienen de las reglas del esquema (db/schema.sql)
+// Errores de PostgreSQL que vienen de las reglas del esquema (database/schema.sql)
 const ERRORES_PG = {
   "23505": { status: 409, mensaje: "Ya existe un registro con ese valor" },          // UNIQUE
   "23503": { status: 409, mensaje: "El registro relacionado no existe o está en uso" }, // FOREIGN KEY

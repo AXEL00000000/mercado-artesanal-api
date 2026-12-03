@@ -1,7 +1,7 @@
 -- =============================================================
 -- Mercado Artesanal · Esquema de base de datos (PostgreSQL)
 -- Se ejecuta una sola vez en el SQL Editor de Supabase.
--- Para empezar de cero, primero corre db/drop.sql.
+-- Para empezar de cero, primero corre database/drop.sql.
 -- =============================================================
 
 -- -------------------------------------------------------------

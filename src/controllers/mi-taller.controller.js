@@ -13,6 +13,15 @@ const actualizarTaller = async (req, res) => {
   res.json(await miTallerService.actualizar(req.productor, req.body || {}));
 };
 
+const subirFoto = async (req, res) => {
+  res.json(await miTallerService.subirFoto(req.productor, req.file));
+};
+
+const eliminarFoto = async (req, res) => {
+  await miTallerService.eliminarFoto(req.productor);
+  res.status(204).end();
+};
+
 const listarProductos = async (req, res) => {
   res.json(await miProductoService.listar(req.productor));
 };
@@ -52,7 +61,7 @@ const marcarImagenPrincipal = async (req, res) => {
 };
 
 module.exports = {
-  crearTaller, obtenerTaller, actualizarTaller,
+  crearTaller, obtenerTaller, actualizarTaller, subirFoto, eliminarFoto,
   listarProductos, obtenerProducto, crearProducto, actualizarProducto, cambiarActivoProducto, eliminarProducto,
   agregarImagen, eliminarImagen, marcarImagenPrincipal,
 };

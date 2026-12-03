@@ -53,4 +53,43 @@ const perfil = async (id) => {
   return usuario;
 };
 
-module.exports = { registrar, login, perfil };
+const NOMBRE_MAXIMO = 120;
+const PASSWORD_MINIMO = 8;
+
+// Solo nombre y telefono; telefono null o "" lo borra
+const actualizarPerfil = async (id, datos) => {
+  const errores = [];
+  const limpio = {};
+  if (datos.email !== undefined || datos.rol !== undefined) errores.push("email y rol no se pueden cambiar aquí");
+  if (datos.nombre !== undefined) {
+    if (typeof datos.nombre !== "string" || !datos.nombre.trim()) errores.push("nombre no puede estar vacío");
+    else if (datos.nombre.trim().length > NOMBRE_MAXIMO) errores.push(`nombre no puede pasar de ${NOMBRE_MAXIMO} caracteres`);
+    else limpio.nombre = datos.nombre.trim();
+  }
+  if (datos.telefono !== undefined) {
+    if (datos.telefono === null || datos.telefono === "") limpio.telefono = null;
+    else if (typeof datos.telefono !== "string" || !TELEFONO_VALIDO.test(datos.telefono)) errores.push("telefono debe tener solo dígitos (10 a 15)");
+    else limpio.telefono = datos.telefono;
+  }
+  if (errores.length) throw new HttpError(400, "Datos inválidos", errores);
+  if (!Object.keys(limpio).length) throw new HttpError(400, "No enviaste ningún campo para actualizar");
+
+  await Usuario.actualizarPerfil(id, limpio);
+  return perfil(id);
+};
+
+const cambiarPassword = async (id, { actual, nueva }) => {
+  if (typeof actual !== "string" || !actual) throw new HttpError(400, "actual es obligatoria");
+  if (typeof nueva !== "string" || nueva.length < PASSWORD_MINIMO) {
+    throw new HttpError(400, `La nueva contraseña debe tener al menos ${PASSWORD_MINIMO} caracteres`);
+  }
+  if (nueva === actual) throw new HttpError(400, "La nueva contraseña debe ser distinta de la actual");
+
+  const hash = await Usuario.buscarHash(id);
+  if (!hash) throw new HttpError(404, "Usuario no encontrado");
+  if (!(await bcrypt.compare(actual, hash))) throw new HttpError(401, "La contraseña actual no es correcta");
+
+  await Usuario.cambiarPassword(id, await bcrypt.hash(nueva, 10));
+};
+
+module.exports = { registrar, login, perfil, actualizarPerfil, cambiarPassword };

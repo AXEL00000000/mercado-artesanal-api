@@ -5,9 +5,9 @@ const Categoria = require("../models/categoria.model");
 const storage = require("../config/storage");
 const HttpError = require("../utils/HttpError");
 const { esEnteroPositivo, esTextoVacio, validarId, generarSlug } = require("../utils/validaciones");
+const { EXTENSIONES } = require("../middlewares/upload.middleware");
 
 const MODOS = ["fijo", "tratar"];
-const EXTENSIONES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const PRECIO_MAXIMO = 99999999.99;
 
 const esEnteroNoNegativo = (v) => Number.isInteger(v) && v >= 0;
