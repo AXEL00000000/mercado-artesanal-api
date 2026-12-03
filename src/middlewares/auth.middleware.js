@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const HttpError = require("../utils/HttpError");
+const Usuario = require("../models/usuario.model");
 
 // Verifica el token "Authorization: Bearer <token>" y deja el usuario en req.usuario
 const autenticar = (req, res, next) => {
@@ -31,11 +32,13 @@ const autenticarOpcional = (req, res, next) => {
   next();
 };
 
-// Solo deja pasar a los roles indicados. Va después de autenticar.
-const permitirRoles = (...roles) => (req, res, next) => {
-  if (!roles.includes(req.usuario.rol)) {
+// Solo deja pasar a los roles indicados, con el rol vigente en la base. Va después de autenticar.
+const permitirRoles = (...roles) => async (req, res, next) => {
+  const actual = await Usuario.buscarRol(req.usuario.id);
+  if (!actual || !actual.activo || !roles.includes(actual.rol)) {
     throw new HttpError(403, "No tienes permiso para esta acción");
   }
+  req.usuario.rol = actual.rol;
   next();
 };
 
