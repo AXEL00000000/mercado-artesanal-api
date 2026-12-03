@@ -2,9 +2,11 @@
   "name": "mercado-artesanal-api",
   "version": "1.0.0",
   "description": "API para el mercado artesanal",
-  "main": "src/index.js",  "scripts": {
+  "main": "src/index.js",
+  "scripts": {
     "dev": "nodemon src/index.js",
-    "start": "node src/index.js"
+    "start": "node src/index.js",
+    "dump": "node scripts/generar-dump.js"
   },
   "repository": {
     "type": "git",

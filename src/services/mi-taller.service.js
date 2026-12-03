@@ -1,4 +1,7 @@
+const crypto = require("crypto");
 const Productor = require("../models/productor.model");
+const storage = require("../config/storage");
+const { EXTENSIONES } = require("../middlewares/upload.middleware");
 const Comunidad = require("../models/comunidad.model");
 const HttpError = require("../utils/HttpError");
 const { esEnteroPositivo, esTextoVacio } = require("../utils/validaciones");
@@ -72,11 +75,45 @@ const actualizar = async (productor, datos) => {
   if (volvioARevision) {
     limpio.estado_verificacion = "pendiente";
     limpio.motivo_rechazo = null;
+    limpio.revisado_por = null;
+    limpio.revisado_en = null;
   }
 
   await Productor.actualizar(productor.id, limpio);
+  if (limpio.foto_url !== undefined && limpio.foto_url !== productor.foto_url) await borrarDeStorage(productor.foto_url);
   const taller = await Productor.buscarPorUsuario(productor.usuario_id);
   return { ...taller, volvio_a_revision: volvioARevision };
 };
 
-module.exports = { crear, actualizar };
+const borrarDeStorage = async (url) => {
+  const ruta = url && storage.rutaDesdeUrl(url);
+  if (ruta) {
+    await storage.eliminar(ruta).catch((err) => console.error("No se borró del Storage:", err.message));
+  }
+};
+
+// Sube la foto a talleres/{id}/ y borra la anterior si estaba en Storage; no cambia el estado del taller
+const subirFoto = async (productor, archivo) => {
+  if (!archivo) throw new HttpError(400, "Envía la imagen en el campo 'foto'");
+
+  const ruta = `talleres/${productor.id}/${crypto.randomUUID()}.${EXTENSIONES[archivo.mimetype]}`;
+  let url;
+  try {
+    url = await storage.subir(ruta, archivo.buffer, archivo.mimetype);
+  } catch (err) {
+    console.error("Error al subir a Supabase Storage:", err.message);
+    throw new HttpError(502, "No se pudo subir la imagen al almacenamiento");
+  }
+
+  await Productor.actualizar(productor.id, { foto_url: url });
+  await borrarDeStorage(productor.foto_url);
+  return Productor.buscarPorUsuario(productor.usuario_id);
+};
+
+const eliminarFoto = async (productor) => {
+  if (!productor.foto_url) throw new HttpError(404, "Tu taller no tiene foto");
+  await Productor.actualizar(productor.id, { foto_url: null });
+  await borrarDeStorage(productor.foto_url);
+};
+
+module.exports = { crear, actualizar, subirFoto, eliminarFoto };

@@ -1,0 +1,2103 @@
+{
+  "info": {
+    "name": "Mercado Artesanal API",
+    "description": "API REST del marketplace de artesanía de comunidades de Oaxaca. La consumen el sitio web (Vue) y la app móvil (Ionic).\n\n**Roles**\n\n- **usuario**: cualquier cuenta. Compra, consulta por WhatsApp y puede registrar un taller; con taller, administra sus productos, entregas y ventas en /api/mi-taller.\n- **evaluador**: además de lo anterior, revisa talleres en /api/admin/productores (listar, aprobar y rechazar). No puede revisar su propio taller.\n- **admin**: todo lo del evaluador, más los catálogos de categorías y comunidades y la gestión de evaluadores en /api/admin/usuarios.\n\nLos permisos de evaluador y admin se revisan contra el rol vigente en la base, así que un cambio de rol aplica de inmediato.\n\n**Errores**: código HTTP y cuerpo `{ error, detalles? }`.\n\nGenerada desde la documentación OpenAPI con node scripts/generar-postman.js. Ejecuta primero Autenticación > Inicia sesión: guarda el token en {{token}}. Las peticiones POST, PUT, PATCH y DELETE modifican la base compartida: no corras la colección completa con el Runner.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Sistema",
+      "description": "Estado del servicio",
+      "item": [
+        {
+          "name": "Revisa que la API y la base de datos respondan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Público."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Autenticación",
+      "description": "Registro, inicio de sesión y perfil del usuario",
+      "item": [
+        {
+          "name": "Crea una cuenta nueva y devuelve su token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro"
+              ]
+            },
+            "description": "Público.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Catalina Pérez\",\n  \"email\": \"catalina@correo.com\",\n  \"password\": \"barronegro2026\",\n  \"telefono\": \"9511234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Inicia sesión y devuelve un token JWT",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Público.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"catalina@example.com\",\n  \"password\": \"demo12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const datos = pm.response.json();",
+                  "pm.test(\"Inicio de sesión correcto\", () => pm.expect(datos.token).to.be.a(\"string\"));",
+                  "if (datos.token) {",
+                  "  pm.collectionVariables.set(\"token\", datos.token);",
+                  "  if (pm.environment.name) pm.environment.set(\"token\", datos.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Datos del usuario que inició sesión, con su taller si tiene",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "perfil"
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        },
+        {
+          "name": "Edita el nombre y el teléfono del usuario que inició sesión",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "perfil"
+              ]
+            },
+            "description": "Solo se cambian los campos enviados. telefono en null o \"\" lo borra. El correo y el rol no se cambian por aquí.\n\n\nRequiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Catalina Pérez López\",\n  \"telefono\": \"9511234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cambia la contraseña del usuario que inició sesión",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "password"
+              ]
+            },
+            "description": "Pide la contraseña actual. La nueva debe tener al menos 8 caracteres y ser distinta de la actual.\n\nRequiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actual\": \"demo12345\",\n  \"nueva\": \"barronegro2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categorías",
+      "description": "Ramas artesanales según la clasificación de FONART",
+      "item": [
+        {
+          "name": "Lista todas las categorías con su número de productos activos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/categorias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categorias"
+              ]
+            },
+            "description": "Público."
+          }
+        },
+        {
+          "name": "Crea una categoría (solo admin)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/categorias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categorias"
+              ]
+            },
+            "description": "Requiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Cerería\",\n  \"slug\": \"cereria\",\n  \"descripcion\": \"Velas y figuras de cera escamada.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Obtiene una categoría por su slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/categorias/:slug",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categorias",
+                ":slug"
+              ],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": "textiles",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Público."
+          }
+        },
+        {
+          "name": "Edita una categoría (solo admin); si cambia el nombre y no se envía slug, el slug se regenera",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/categorias/:slug",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categorias",
+                ":slug"
+              ],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": "textiles",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Requiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Telar de pedal y de cintura.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Borra una categoría sin productos (solo admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/categorias/:slug",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categorias",
+                ":slug"
+              ],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": "cereria",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Comunidades",
+      "description": "Localidades de Oaxaca de donde son los talleres",
+      "item": [
+        {
+          "name": "Lista las comunidades, opcionalmente filtradas por región",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/comunidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "comunidades"
+              ],
+              "query": [
+                {
+                  "key": "region",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Público."
+          }
+        },
+        {
+          "name": "Crea una comunidad (solo admin)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/comunidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "comunidades"
+              ]
+            },
+            "description": "Requiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Santa María Atzompa\",\n  \"municipio\": \"Santa María Atzompa\",\n  \"distrito\": \"Centro\",\n  \"region\": \"Valles Centrales\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Lista las regiones que tienen comunidades registradas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/comunidades/regiones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "comunidades",
+                "regiones"
+              ]
+            },
+            "description": "Público."
+          }
+        },
+        {
+          "name": "Obtiene una comunidad por su id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/comunidades/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "comunidades",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Público."
+          }
+        },
+        {
+          "name": "Edita una comunidad (solo admin); solo se cambian los campos enviados",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/comunidades/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "comunidades",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Requiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"distrito\": \"Centro\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Borra una comunidad sin talleres (solo admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/comunidades/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "comunidades",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "10",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Productos",
+      "description": "Catálogo público de piezas",
+      "item": [
+        {
+          "name": "Lista los productos activos con filtros y paginación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos"
+              ],
+              "query": [
+                {
+                  "key": "categoria",
+                  "value": "textiles",
+                  "description": "Slug de la categoría",
+                  "disabled": true
+                },
+                {
+                  "key": "comunidad",
+                  "value": "",
+                  "description": "Id de la comunidad",
+                  "disabled": true
+                },
+                {
+                  "key": "region",
+                  "value": "Valles Centrales",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "productor",
+                  "value": "",
+                  "description": "Id del taller",
+                  "disabled": true
+                },
+                {
+                  "key": "modo",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "barro",
+                  "description": "Busca en nombre y descripción",
+                  "disabled": true
+                },
+                {
+                  "key": "orden",
+                  "value": "recientes",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limite",
+                  "value": "12",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Público."
+          }
+        },
+        {
+          "name": "Detalle de un producto con sus fotos, su taller y el enlace de WhatsApp",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/productos/:slug",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos",
+                ":slug"
+              ],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": "cantaro-de-barro-negro",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Público."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Talleres",
+      "description": "Perfiles públicos de los artesanos",
+      "item": [
+        {
+          "name": "Lista los talleres aprobados",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/productores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productores"
+              ],
+              "query": [
+                {
+                  "key": "comunidad",
+                  "value": "",
+                  "description": "Id de la comunidad",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Público."
+          }
+        },
+        {
+          "name": "Perfil público de un taller con sus productos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/productores/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productores",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "2",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Público."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mi taller",
+      "description": "Panel del artesano para su taller, sus productos y sus fotos",
+      "item": [
+        {
+          "name": "Datos del taller del usuario, en cualquier estado de verificación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller"
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        },
+        {
+          "name": "Registra el taller del usuario (queda pendiente de aprobación)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller"
+              ]
+            },
+            "description": "Requiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comunidad_id\": 1,\n  \"nombre_taller\": \"Barro Negro Doña Catalina\",\n  \"biografia\": \"Tercera generación de alfareras de barro negro.\",\n  \"foto_url\": \"https://ejemplo.com/taller.jpg\",\n  \"whatsapp\": \"529511000002\",\n  \"direccion_taller\": \"Calle Benito Juárez 5\",\n  \"cp_taller\": \"71256\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Edita el taller; solo se cambian los campos enviados",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller"
+              ]
+            },
+            "description": "Un taller aprobado vuelve a 'pendiente' si cambia nombre_taller o comunidad_id a un valor distinto. Un taller rechazado vuelve a 'pendiente' con cualquier edición y se borra su motivo_rechazo. Biografía, foto, WhatsApp, dirección y CP se editan sin cambiar el estado. Mientras está pendiente, sus productos no salen en el catálogo.\n\n\nRequiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"biografia\": \"Alfareras de barro negro desde 1950.\",\n  \"whatsapp\": \"529511000099\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sube o reemplaza la foto del taller en Supabase Storage (jpg, png o webp, máximo 5 MB)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/foto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "foto"
+              ]
+            },
+            "description": "Guarda la URL pública en foto_url. Si la foto anterior estaba en Storage, se borra. Cambiar la foto no regresa el taller a revisión.\n\n\nRequiere sesión.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "foto",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Quita la foto del taller y la borra de Supabase Storage",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/foto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "foto"
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        },
+        {
+          "name": "Lista todos los productos del taller, incluidos los inactivos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "productos"
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        },
+        {
+          "name": "Crea un producto; el slug se genera del nombre",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "productos"
+              ]
+            },
+            "description": "Requiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoria_id\": 1,\n  \"nombre\": \"Cántaro de barro negro\",\n  \"descripcion\": \"Modelado a mano y bruñido con piedra de cuarzo.\",\n  \"modo_venta\": \"fijo\",\n  \"precio\": 1200,\n  \"stock\": 4,\n  \"material\": \"Barro de Coyotepec\",\n  \"tecnica\": \"Bruñido\",\n  \"peso_g\": 2500,\n  \"alto_cm\": 32,\n  \"ancho_cm\": 22,\n  \"largo_cm\": 22\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Detalle de un producto propio con todas sus imágenes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/productos/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "productos",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "4",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        },
+        {
+          "name": "Edita un producto; solo se cambian los campos enviados. Si cambia el nombre, cambia el slug.",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/productos/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "productos",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "4",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Requiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"precio\": 1350,\n  \"stock\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Activa o desactiva un producto",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/productos/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "productos",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "4",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Requiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activo\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Elimina un producto (borrado lógico)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/productos/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "productos",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "4",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Marca el producto como eliminado y desactivado; no se borran sus datos ni sus imágenes. Deja de aparecer en el catálogo, en el perfil del taller, en los conteos y en \"mis productos\", y ya no se puede editar, activar, comprar ni cotizar. Los pedidos que ya lo incluían no cambian.\n\n\nRequiere sesión."
+          }
+        },
+        {
+          "name": "Sube una foto del producto a Supabase Storage (jpg, png o webp, máximo 5 MB)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/productos/:id/imagenes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "productos",
+                ":id",
+                "imagenes"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "4",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "La primera foto de un producto queda como principal.\n\nRequiere sesión.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "imagen",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Borra una foto; si era la principal, la siguiente pasa a ser principal",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/productos/:id/imagenes/:imagenId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "productos",
+                ":id",
+                "imagenes",
+                ":imagenId"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "4",
+                  "description": ""
+                },
+                {
+                  "key": "imagenId",
+                  "value": "14",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        },
+        {
+          "name": "Marca una foto como la principal del producto",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/productos/:id/imagenes/:imagenId/principal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "productos",
+                ":id",
+                "imagenes",
+                ":imagenId",
+                "principal"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "4",
+                  "description": ""
+                },
+                {
+                  "key": "imagenId",
+                  "value": "15",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultas",
+      "description": "Clics a WhatsApp desde la ficha de un producto",
+      "item": [
+        {
+          "name": "Registra una consulta y devuelve el enlace de WhatsApp con el mensaje prellenado",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/consultas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consultas"
+              ]
+            },
+            "description": "El token es opcional; si llega y es válido, la consulta queda ligada al usuario. 'boton_tratar' solo aplica a productos con modo_venta 'tratar'.\n\n\nRequiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"producto_id\": 1,\n  \"origen\": \"boton_tratar\",\n  \"canal\": \"web\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consultas recibidas en los productos del taller, con el conteo por producto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/consultas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "consultas"
+              ],
+              "query": [
+                {
+                  "key": "producto_id",
+                  "value": "",
+                  "description": "Filtra la lista de consultas por producto",
+                  "disabled": true
+                },
+                {
+                  "key": "limite",
+                  "value": "50",
+                  "description": "Cuántas consultas recientes devolver",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Entregas",
+      "description": "Formas de entrega de cada taller y cotización de envíos con Envia (sandbox)",
+      "item": [
+        {
+          "name": "Opciones de entrega del taller, activas e inactivas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/opciones-entrega",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "opciones-entrega"
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        },
+        {
+          "name": "Agrega una opción de entrega (una por tipo)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/opciones-entrega",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "opciones-entrega"
+              ]
+            },
+            "description": "Requiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"costo_fijo\",\n  \"costo_fijo\": 150,\n  \"instrucciones\": \"Envío por paquetería local a todo Oaxaca.\",\n  \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Edita costo, instrucciones o si está activa; solo se cambian los campos enviados",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/opciones-entrega/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "opciones-entrega",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "3",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Requiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"costo_fijo\": 180,\n  \"activo\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Borra una opción que no se ha usado en pedidos",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/opciones-entrega/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "opciones-entrega",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "3",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        },
+        {
+          "name": "Opciones de entrega activas de un taller aprobado",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/productores/:id/opciones-entrega",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productores",
+                ":id",
+                "opciones-entrega"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "2",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Público."
+          }
+        },
+        {
+          "name": "Cotiza el envío por paquetería con Envia (sandbox), del CP del taller al CP de destino",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/envios/cotizar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "envios",
+                "cotizar"
+              ]
+            },
+            "description": "Cotiza con FedEx, Estafeta y DHL y devuelve las opciones de la más barata a la más cara. Los productos deben ser de precio fijo, del mismo taller, con stock y con peso y medidas.\n\n\nPúblico.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productor_id\": 2,\n  \"cp_destino\": \"06700\",\n  \"productos\": [\n    {\n      \"producto_id\": 4,\n      \"cantidad\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Estado, ciudad, municipio y colonias de un código postal de México (vía Envia)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/envios/codigo-postal/:cp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "envios",
+                "codigo-postal",
+                ":cp"
+              ],
+              "variable": [
+                {
+                  "key": "cp",
+                  "value": "68000",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Público."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pedidos",
+      "description": "Compras de productos de precio fijo y pagos con Mercado Pago (sandbox)",
+      "item": [
+        {
+          "name": "Mis compras, de la más reciente a la más antigua",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        },
+        {
+          "name": "Crea un pedido de un solo taller a partir del carrito",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "description": "Los productos deben ser del mismo taller, de precio fijo, activos y con stock. Nombre y precio se copian al detalle. En 'recoger_taller' no se pide dirección; en 'costo_fijo' y 'envia' sí. En 'envia' se vuelve a cotizar y se usa el costo de la paquetería y servicio elegidos en /api/envios/cotizar. El stock se descuenta hasta que el pago queda aprobado.\n\n\nRequiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productor_id\": 2,\n  \"productos\": [\n    {\n      \"producto_id\": 4,\n      \"cantidad\": 1\n    }\n  ],\n  \"opcion_entrega_id\": 1,\n  \"envio\": {\n    \"destinatario\": \"Marisol Fuentes\",\n    \"telefono\": \"9511000003\",\n    \"calle\": \"Calle Hidalgo 20\",\n    \"colonia\": \"Centro\",\n    \"ciudad\": \"Oaxaca de Juárez\",\n    \"entidad_federativa\": \"Oaxaca\",\n    \"cp\": \"68000\",\n    \"paqueteria\": \"estafeta\",\n    \"servicio\": \"Estafeta Terrestre\"\n  },\n  \"nota\": \"Envolver para regalo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Detalle de una compra propia",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "12",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        },
+        {
+          "name": "Devuelve la URL de pago de Mercado Pago (Checkout Pro vía Orders), sin crear cobros duplicados",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/:id/pago",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                ":id",
+                "pago"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "12",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Si el pedido ya tiene un PAGO pendiente cuya order sigue abierta y tiene menos de 24 horas, devuelve esa misma checkout_url con reutilizado true. Si la order venció, se cancela en Mercado Pago y se crea otra. Si la order ya se pagó, se aplica el pago y responde 409. Una order nueva se registra como PAGO 'pendiente' con su id en mp_preference_id y vence en 1 día. El comprador se redirige a checkout_url y al terminar regresa a FRONT_URL/pedidos/{id}?pago=aprobado|rechazado|pendiente.\n\n\nRequiere sesión."
+          }
+        },
+        {
+          "name": "Notificación de Mercado Pago (tópico order)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pagos/webhook",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagos",
+                "webhook"
+              ],
+              "query": [
+                {
+                  "key": "data.id",
+                  "value": "ORDTST01KS5AJ6HTK2HRQ3XJ3C2JCKP9",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "type",
+                  "value": "order",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Consulta la order en Mercado Pago y actualiza el PAGO. Si quedó aprobada, el pedido pasa a 'pagado' y se descuenta el stock en una transacción. Repetir la misma notificación no vuelve a descontar. Si MP_WEBHOOK_SECRET está configurada, se valida el header x-signature.\n\n\nPúblico.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"order.processed\",\n  \"type\": \"order\",\n  \"data\": {\n    \"id\": \"ORDTST01KS5AJ6HTK2HRQ3XJ3C2JCKP9\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ventas del taller",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "pedidos"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        },
+        {
+          "name": "Cambia el estado de una venta (pagado → enviado → entregado, o cancelado)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mi-taller/pedidos/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mi-taller",
+                "pedidos",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "12",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Se puede cancelar un pedido pendiente de pago o pagado; si estaba pagado, el stock se regresa. Al pasar a 'entregado' la liquidación al artesano se marca como hecha (simulada).\n\n\nRequiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"enviado\",\n  \"guia\": \"7701234567\",\n  \"tracking_url\": \"https://www.estafeta.com/rastreo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Administración",
+      "description": "Revisión de talleres (roles admin y evaluador) y gestión de evaluadores (solo admin). Los catálogos de categorías y comunidades se administran en sus propias rutas, solo con rol admin.\n",
+      "item": [
+        {
+          "name": "Lista los talleres en cualquier estado, del más antiguo al más nuevo (admin o evaluador)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/productores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "productores"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "pendiente",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        },
+        {
+          "name": "Aprueba o rechaza un taller (admin o evaluador)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/productores/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "productores",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "4",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Solo los talleres aprobados aparecen en el catálogo público. Al rechazar es obligatorio el motivo, que el artesano ve en GET /api/mi-taller; al aprobar, el motivo anterior se borra. Se guarda quién hizo la revisión y cuándo. Nadie puede revisar su propio taller.\n\n\nRequiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"rechazado\",\n  \"motivo\": \"Las fotos del taller no muestran piezas propias.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Lista usuarios para asignar o quitar el rol de evaluador (solo admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "usuarios"
+              ],
+              "query": [
+                {
+                  "key": "rol",
+                  "value": "evaluador",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "leonardo",
+                  "description": "Busca en nombre o correo",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requiere sesión."
+          }
+        },
+        {
+          "name": "Da o quita el rol de evaluador a un usuario (solo admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/usuarios/:id/rol",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "usuarios",
+                ":id",
+                "rol"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "7",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Solo se asignan los roles evaluador y usuario; el rol admin no se puede asignar ni quitar. El cambio aplica de inmediato, aunque la persona tenga una sesión abierta.\n\n\nRequiere sesión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rol\": \"evaluador\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Talleres cuya revisión vigente hizo ese usuario (solo admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/usuarios/:id/revisiones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "usuarios",
+                ":id",
+                "revisiones"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "13",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Cada taller guarda solo su última revisión: si otra persona lo revisa después, o el taller vuelve a pendiente por una edición, deja de aparecer en esta lista.\n\n\nRequiere sesión."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://oaken-darkgray-panther-10.hostingersite.com/api",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

@@ -2,7 +2,7 @@ const { Router } = require("express");
 const c = require("../controllers/mi-taller.controller");
 const { autenticar } = require("../middlewares/auth.middleware");
 const { requiereTaller } = require("../middlewares/taller.middleware");
-const { subirImagen } = require("../middlewares/upload.middleware");
+const { subirImagen, subirFoto } = require("../middlewares/upload.middleware");
 
 const router = Router();
 
@@ -198,6 +198,90 @@ const router = Router();
  *         content:
  *           application/json:
  *             example: { error: "Primero debes registrar tu taller" }
+ *
+ * /api/mi-taller/foto:
+ *   post:
+ *     tags: [Mi taller]
+ *     summary: Sube o reemplaza la foto del taller en Supabase Storage (jpg, png o webp, máximo 5 MB)
+ *     description: >
+ *       Guarda la URL pública en foto_url. Si la foto anterior estaba en Storage, se borra.
+ *       Cambiar la foto no regresa el taller a revisión.
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [foto]
+ *             properties:
+ *               foto: { type: string, format: binary }
+ *     responses:
+ *       200:
+ *         description: Taller con su nueva foto_url
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/MiTaller' }
+ *             example:
+ *               id: 2
+ *               nombre_taller: Barro Negro Doña Catalina
+ *               foto_url: https://xxxx.supabase.co/storage/v1/object/public/productos/talleres/2/5b7e.jpg
+ *               estado_verificacion: aprobado
+ *       400:
+ *         description: No llegó la imagen o el formato no es válido
+ *         content:
+ *           application/json:
+ *             examples:
+ *               formato:
+ *                 value: { error: "La imagen debe ser jpg, png o webp" }
+ *               sinArchivo:
+ *                 value: { error: "Envía la imagen en el campo 'foto'" }
+ *               otroCampo:
+ *                 value: { error: "Envía una sola imagen en el campo 'foto'" }
+ *       401:
+ *         description: Falta el token o no es válido
+ *         content:
+ *           application/json:
+ *             example: { error: "Falta el token de acceso" }
+ *       403:
+ *         description: El usuario no tiene taller
+ *         content:
+ *           application/json:
+ *             example: { error: "Primero debes registrar tu taller" }
+ *       413:
+ *         description: La imagen pesa más de 5 MB
+ *         content:
+ *           application/json:
+ *             example: { error: "La imagen no puede pesar más de 5 MB" }
+ *       502:
+ *         description: Supabase Storage no aceptó el archivo
+ *         content:
+ *           application/json:
+ *             example: { error: "No se pudo subir la imagen al almacenamiento" }
+ *   delete:
+ *     tags: [Mi taller]
+ *     summary: Quita la foto del taller y la borra de Supabase Storage
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       204:
+ *         description: Foto borrada; foto_url queda en null
+ *       401:
+ *         description: Falta el token o no es válido
+ *         content:
+ *           application/json:
+ *             example: { error: "Falta el token de acceso" }
+ *       403:
+ *         description: El usuario no tiene taller
+ *         content:
+ *           application/json:
+ *             example: { error: "Primero debes registrar tu taller" }
+ *       404:
+ *         description: El taller no tiene foto
+ *         content:
+ *           application/json:
+ *             example: { error: "Tu taller no tiene foto" }
  *
  * /api/mi-taller/productos:
  *   get:
@@ -538,6 +622,8 @@ router.use(autenticar);
 router.post("/", c.crearTaller);
 router.get("/", requiereTaller, c.obtenerTaller);
 router.put("/", requiereTaller, c.actualizarTaller);
+router.post("/foto", requiereTaller, subirFoto, c.subirFoto);
+router.delete("/foto", requiereTaller, c.eliminarFoto);
 
 router.get("/productos", requiereTaller, c.listarProductos);
 router.post("/productos", requiereTaller, c.crearProducto);

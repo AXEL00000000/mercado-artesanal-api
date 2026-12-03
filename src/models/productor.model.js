@@ -102,7 +102,7 @@ const crear = async (usuarioId, d) => {
 
 const COLUMNAS_EDITABLES = [
   "comunidad_id", "nombre_taller", "biografia", "foto_url", "whatsapp", "direccion_taller", "cp_taller",
-  "estado_verificacion", "motivo_rechazo",
+  "estado_verificacion", "motivo_rechazo", "revisado_por", "revisado_en",
 ];
 
 const actualizar = async (id, cambios) => {
@@ -112,29 +112,57 @@ const actualizar = async (id, cambios) => {
   await query(`UPDATE productor SET ${sets.join(", ")} WHERE id = $1`, [id, ...columnas.map((c) => cambios[c])]);
 };
 
-// Talleres en cualquier estado, con datos de contacto del artesano
-const listarParaAdmin = async (estado) => {
+// Talleres en cualquier estado, con datos de contacto del artesano y de quien lo revisó
+const listarParaAdmin = async ({ estado, id } = {}) => {
   const { rows } = await query(
     `SELECT ${CAMPOS_TALLER},
             u.nombre AS artesano, u.email, u.telefono,
-            (SELECT COUNT(*)::int FROM producto p WHERE p.productor_id = pr.id AND NOT p.eliminado) AS total_productos
+            (SELECT COUNT(*)::int FROM producto p WHERE p.productor_id = pr.id AND NOT p.eliminado) AS total_productos,
+            pr.revisado_en, rev.id AS revisor_id, rev.nombre AS revisor_nombre, rev.email AS revisor_email
        FROM productor pr
        JOIN comunidad c ON c.id = pr.comunidad_id
        JOIN usuario u ON u.id = pr.usuario_id
+       LEFT JOIN usuario rev ON rev.id = pr.revisado_por
       WHERE ($1::text IS NULL OR pr.estado_verificacion = $1)
+        AND ($2::bigint IS NULL OR pr.id = $2)
       ORDER BY pr.created_at, pr.id`,
-    [estado || null]
+    [estado || null, id || null]
   );
   return rows.map((f) => ({
     ...aTaller(f),
     artesano: { id: f.usuario_id, nombre: f.artesano, email: f.email, telefono: f.telefono },
     total_productos: f.total_productos,
+    revisor: f.revisor_id ? { id: f.revisor_id, nombre: f.revisor_nombre, email: f.revisor_email } : null,
+    revisado_en: f.revisado_en,
   }));
 };
 
-const cambiarEstado = (id, estado, motivo) =>
-  query("UPDATE productor SET estado_verificacion = $2, motivo_rechazo = $3 WHERE id = $1", [id, estado, motivo]);
+const buscarParaAdmin = async (id) => {
+  const [taller] = await listarParaAdmin({ id });
+  return taller || null;
+};
+
+const cambiarEstado = (id, { estado, motivo, revisorId }) =>
+  query(
+    `UPDATE productor
+        SET estado_verificacion = $2, motivo_rechazo = $3, revisado_por = $4, revisado_en = NOW()
+      WHERE id = $1`,
+    [id, estado, motivo, revisorId]
+  );
+
+// Talleres cuya revisión vigente hizo ese usuario
+const listarRevisadosPor = async (usuarioId) => {
+  const { rows } = await query(
+    `SELECT pr.id, pr.nombre_taller, pr.estado_verificacion, pr.motivo_rechazo, pr.revisado_en
+       FROM productor pr
+      WHERE pr.revisado_por = $1
+      ORDER BY pr.revisado_en DESC, pr.id`,
+    [usuarioId]
+  );
+  return rows;
+};
 
 module.exports = {
-  listar, buscarPorId, buscarPorUsuario, buscarTallerPorId, crear, actualizar, listarParaAdmin, cambiarEstado,
+  listar, buscarPorId, buscarPorUsuario, buscarTallerPorId, crear, actualizar,
+  listarParaAdmin, buscarParaAdmin, cambiarEstado, listarRevisadosPor,
 };
